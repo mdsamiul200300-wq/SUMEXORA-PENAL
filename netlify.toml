@@ -1,0 +1,22 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+# Upload analysis (unzips + inspects the whole archive) and the deploy pipeline (reads whole project
+# blobs out of Postgres) are memory- and time-heavier than a typical API route. Netlify's defaults
+# (1024 MB / 10s synchronous) are easy to exceed on a large upload, which shows up as the function
+# just dying mid-request — exactly the "Failed query" / fails-on-retry pattern this panel has been
+# hitting. Functions API routes run as, give the two heavy ones more of both.
+[functions]
+  node_bundler = "esbuild"
+
+[functions."next_api_uploads_*"]
+  memory = 3008
+  timeout = 26
+
+[functions."next_api_hosting_publish"]
+  memory = 3008
+  timeout = 26
