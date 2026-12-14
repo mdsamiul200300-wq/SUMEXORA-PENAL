@@ -1,0 +1,49 @@
+name: Auto Unzip Project
+
+on:
+  push:
+    paths:
+      - '**.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Find and Extract ZIP
+        run: |
+          ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "কোনো ZIP ফাইল পাওয়া যায়নি!"
+            exit 0
+          fi
+
+          unzip -o -q "$ZIP_FILE" -d temp_extract
+
+          # যদি একটি ফোল্ডারের ভেতরে সব ফাইল থাকে তবে সেটি বের করে আনবে
+          SUBDIR=$(find temp_extract -mindepth 1 -maxdepth 1 -type d)
+          COUNT=$(find temp_extract -mindepth 1 -maxdepth 1 | wc -l)
+          if [ "$COUNT" -eq 1 ] && [ -n "$SUBDIR" ]; then
+            cp -rf "$SUBDIR"/. .
+          else
+            cp -rf temp_extract/. .
+          fi
+
+          # নিরাপত্তা ও ক্লিনআপ
+          rm -rf temp_extract
+          rm -f "$ZIP_FILE"
+          rm -rf .github/workflows/extract-project.yml
+
+      - name: Save Extracted Files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add -A
+          git commit -m "Extract project files" || exit 0
+          git push
